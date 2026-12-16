@@ -92,12 +92,14 @@ app.set('views', path.join(__dirname, 'views'));
 // ADMIN DASHBOARD HELPERS
 // --------------------------------------------------------------
 const basicAuth = (req, res, next) => {
-  const user = process.env.ADMIN_USER || 'admin';
-  const pass = process.env.ADMIN_PASS || 'cosmos';
+  const user = process.env.ADMIN_USER;
+  const pass = process.env.ADMIN_PASS;
 
-  // Security warning for production
-  if (process.env.NODE_ENV === 'production' && (user === 'admin' || pass === 'cosmos')) {
-    console.warn('⚠️ WARNING: Using default admin credentials in production! Please set ADMIN_USER and ADMIN_PASS environment variables.');
+  // No default credentials: without ADMIN_USER and ADMIN_PASS the admin area stays locked.
+  if (!user || !pass) {
+    console.warn('⚠️ Admin login disabled: set ADMIN_USER and ADMIN_PASS to enable it.');
+    res.set('WWW-Authenticate', 'Basic realm="Fateflix Admin"');
+    return res.status(401).send('Authentication required.');
   }
 
   const b64auth = (req.headers.authorization || '').split(' ')[1] || '';
